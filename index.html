@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ទាញយកវីដេអូ TikTok និង Facebook</title>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#eef4f3;--ink:#10282b;--card:#fff;--act:#0b6e75;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1f22;--ink:#e6f1f0;--card:#17302f;--act:#12838b;--err:#ffb4ab}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.8 "Kantumruy Pro",sans-serif}
+main{width:100%;max-width:560px}
+h1{font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.5;margin:0 0 8px}
+input,select,button{width:100%;font:inherit;padding:14px 16px;border-radius:10px;margin-top:12px}
+input,select{border:2px solid var(--act);background:var(--card);color:var(--ink)}
+button{border:0;background:var(--act);color:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#msg{min-height:2em}#msg.err{color:var(--err)}
+small{display:block;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+  <h1>ទាញយកវីដេអូ TikTok និង Facebook</h1>
+  <p>ចម្លងលីងវីដេអូ រួចបិទភ្ជាប់ខាងក្រោម។</p>
+  <form id="form">
+    <input id="url" type="url" required placeholder="https://..." aria-label="លីងវីដេអូ">
+    <select id="quality" aria-label="គុណភាពវីដេអូ">
+      <option value="best">ច្បាស់បំផុត</option>
+      <option value="2160">4K (2160p)</option>
+      <option value="1080">Full HD (1080p)</option>
+      <option value="720">HD (720p)</option>
+      <option value="480">480p (ឯកសារតូច)</option>
+    </select>
+    <button id="btn">ទាញយកវីដេអូ</button>
+  </form>
+  <p id="msg" role="status"></p>
+  <small>ទាញយកតែវីដេអូរបស់អ្នក ឬវីដេអូដែលម្ចាស់អនុញ្ញាតប៉ុណ្ណោះ។</small>
+</main>
+<script>
+const form = document.getElementById('form'), btn = document.getElementById('btn'), msg = document.getElementById('msg');
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  btn.disabled = true; msg.className = ''; msg.textContent = 'កំពុងទាញយក សូមរង់ចាំ…';
+  try {
+    const res = await fetch('/download', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({url: document.getElementById('url').value.trim(), quality: document.getElementById('quality').value})});
+    if (!res.ok) throw new Error((await res.json()).error);
+    const ext = (res.headers.get('Content-Disposition').match(/\.(\w+)"/) || [,'mp4'])[1];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await res.blob());
+    a.download = 'video.' + ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    msg.textContent = 'ទាញយករួចរាល់';
+  } catch (err) {
+    msg.className = 'err';
+    msg.textContent = /[\u1780-\u17FF]/.test(err.message) ? err.message : 'មានបញ្ហាភ្ជាប់ទៅ server សូមសាកម្តងទៀត';
+  } finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>
